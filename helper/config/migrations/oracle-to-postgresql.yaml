@@ -1,0 +1,64 @@
+# Oracle -> PostgreSQL migration rules: automatic transform rules. The compared datatypes are not configured:
+# diffdb-core takes the types the databases report for each column or rule (see helper/table/datatypes.py).
+# Loaded for source driver `oracle` and target driver `postgresql` (file name: <src>-to-<tgt>.yaml).
+# These are conventions of THIS migration, not diffdb behaviour. See helper/config/README.md.
+
+# ----------------------------------------------------------------------------------------------------------
+# Automatic transform rules, applied per column pair when the table config has no `transform_rules` entry.
+# The FIRST rule whose `when` matches wins (later rules are not checked).
+#
+# when (all given conditions must hold):
+#   src / tgt          category (or list) from the dialect's type_categories: STRING, TEXT, INTEGER, NUMBER, ...
+#   src_native / tgt_native   regex matched at the start of the catalog type (upper case), e.g. '^CHAR\('
+#   bisection          true/false: the column is (not) a bisection column
+#   src_tz             true/false: the source connection has a "(+N hours)" / "(-N hours)" timezone offset
+# src / tgt: SQL replacing the column on that side (wrapped in parentheses). Placeholders:
+#   {col} column name, {tz} that connection's hour offset, {src_native} / {tgt_native} catalog types.
+# warning: optional message logged when the rule is used ({src_col}, {tgt_col}).
+# ----------------------------------------------------------------------------------------------------------
+transform_rules:
+  # Oracle TIMESTAMP is local time; PostgreSQL timestamptz is UTC
+  - when: {tgt: TIMESTAMPTZ, src: TIMESTAMP, src_tz: true}
+    src: "\"{col}\" + INTERVAL '{tz}' HOUR"
+  - when: {tgt: TIMESTAMPTZ, src: TIMESTAMPTZ, src_tz: true}
+    src: "\"{col}\" AT TIME ZONE 'UTC'"
+  # Oracle DATE carries a time part; PostgreSQL date does not
+  - when: {tgt: DATE, src: [TIMESTAMP, TIMESTAMPTZ]}
+    src: 'TRUNC("{col}")'
+  # Y/N flags -> boolean (hashed as 1/0). A data convention: drop these three rules if your source
+  # stores booleans differently (e.g. 1/0 or T/F)
+  - when: {tgt: BOOLEAN, src: STRING, src_native: '^NVARCHAR2?\('}
+    src: "CASE \"{col}\" WHEN CAST('Y' AS {src_native}) THEN 1 WHEN CAST('N' AS {src_native}) THEN 0 END"
+  - when: {tgt: BOOLEAN, src: STRING, src_native: '^CHAR\('}
+    src: "CASE TRIM(\"{col}\") WHEN 'Y' THEN 1 WHEN 'N' THEN 0 END"
+  - when: {tgt: BOOLEAN, src: STRING}
+    src: "CASE \"{col}\" WHEN 'Y' THEN 1 WHEN 'N' THEN 0 END"
+  # PostgreSQL sorts strings by its collation, Oracle by bytes: bisection ranges must use the "C" collation
+  - when: {tgt: STRING, src: STRING, bisection: true}
+    tgt: '"{col}" COLLATE "C" /*PSQL*/ '
+    warning: '[POSTGRESQL] Bisection `{tgt_col}` collated, key index cannot be used'
+  - when: {tgt: STRING, src: [INTEGER, NUMBER]}
+    tgt: 'CAST("{col}" AS NUMERIC)'
+  # Oracle CHAR is blank-padded
+  - when: {tgt: STRING, src_native: '^CHAR\('}
+    src: 'TRIM("{col}")'
+  - when: {tgt: NUMBER, src: STRING}
+    tgt: 'CAST("{col}" AS VARCHAR)'
+  # Unscaled NUMBER -> unscaled NUMERIC: compare with 10 fractional digits (else UNSCALED_NUMBER_SCALE digits)
+  - when: {tgt: NUMBER, src_native: '^NUMBER$', tgt_native: '^NUMERIC$'}
+    src: 'CAST("{col}" AS NUMERIC(38,10))'
+    tgt: 'CAST("{col}" AS NUMERIC(38,10))'
+  - when: {tgt: INTEGER, src: STRING}
+    tgt: 'CAST("{col}" AS VARCHAR)'
+  # LOBs: compare lengths only (cheap, but content changes of equal length go unnoticed). Replace with a
+  # per-table transform_rules entry where the content matters
+  - when: {tgt: TEXT, src: TEXT}
+    src: 'LENGTH("{col}")'
+    tgt: 'LENGTH("{col}")'
+  - when: {tgt: BYTES, src: BYTES}
+    src: 'LENGTH("{col}")'
+    tgt: 'LENGTH("{col}")'
+  # XML: length of the serialized document (Oracle XMLTYPE can't be hashed; same caveat as LOBs)
+  - when: {tgt: XML, src: XML}
+    src: 'LENGTH(XMLSerialize(DOCUMENT "{col}" NO INDENT))'
+    tgt: 'LENGTH("{col}"::TEXT)'

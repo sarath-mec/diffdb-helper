@@ -1,0 +1,68 @@
+# Oracle profile for the helper wrapper (catalog queries, type vocabulary, SQL snippets).
+# The file name is the connection `driver` (connections.py), lower case. See helper/config/README.md.
+name: ORACLE
+
+# Case used for `keys_override` columns and the {schema} placeholder of `queries.schema_objects`
+identifier_case: upper
+
+queries:
+  # {table} = "SCHEMA.TABLE" as written in the config. Must return COLUMN_NAME, NULLABLE (0/1), DATA_TYPE.
+  columns: |
+    SELECT column_name, CASE WHEN nullable = 'N' THEN 0 ELSE 1 END AS nullable, data_type ||
+        CASE
+            WHEN data_type IN ('VARCHAR2', 'VARCHAR', 'CHAR', 'NVARCHAR2', 'NCHAR') THEN '(' || data_length || ')'
+            WHEN data_type = 'NUMBER' THEN
+            CASE
+                WHEN data_precision IS NOT NULL AND data_scale IS NOT NULL THEN '(' || data_precision || ',' || data_scale || ')'
+                WHEN data_precision IS NOT NULL THEN '(' || data_precision || ')'
+            END
+        END AS data_type
+    FROM dba_tab_columns
+    WHERE owner || '.' || table_name = '{table}'
+    ORDER BY column_id
+  # Primary key columns in key order (first column of each row)
+  primary_key: |
+    SELECT cols.column_name
+    FROM dba_constraints cons, dba_cons_columns cols
+    WHERE cons.constraint_type = 'P'
+    AND cons.constraint_name = cols.constraint_name
+    AND cons.owner = cols.owner
+    AND cols.owner || '.' || cols.table_name = '{table}'
+    ORDER BY cols.position
+  # Tables and views of a schema ({schema} is cased by identifier_case), used by the batch notebook
+  schema_objects: |
+    SELECT TABLE_NAME FROM DBA_TABLES WHERE OWNER = '{schema}' AND TABLE_NAME <> 'FLYWAY_SCHEMA_HISTORY'
+    UNION ALL
+    SELECT VIEW_NAME FROM DBA_VIEWS WHERE OWNER = '{schema}'
+  # #AUTO_KEY-N: first key of the last 1/N of the table ({key_columns}, {key_columns_desc}, {offset})
+  auto_key_boundary: |
+    SELECT {key_columns}
+    FROM {table}
+    ORDER BY {key_columns_desc}
+    OFFSET {offset} ROWS FETCH NEXT 1 ROWS ONLY
+
+# Normalized category -> regexes matched at the start of the catalog type (upper case); used by the migration
+# rules. Categories are checked in the order listed here and the first matching regex wins, so a narrower
+# category comes before a broader one (TEXT before STRING, INTEGER before NUMBER, TIMESTAMPTZ before TIMESTAMP).
+# An unmatched type keeps its catalog name as category.
+# Categories: STRING, TEXT, INTEGER, NUMBER, TIMESTAMP, TIMESTAMPTZ, DATE, BOOLEAN, BYTES, XML
+type_categories:
+  TEXT:         ['^VARCHAR2\(4000\)', '^N?CLOB']
+  STRING:       ['^(VARCHAR2|NVARCHAR2|CHAR|NCHAR)']
+  INTEGER:      ['^NUMBER\(\d+,0\)$']    # Oracle NUMBER can be integer or fractional: only a zero scale is INTEGER
+  NUMBER:       ['^NUMBER', '^(FLOAT|BINARY_FLOAT|BINARY_DOUBLE)']
+  TIMESTAMPTZ:  ['^TIMESTAMP.*WITH (LOCAL )?TIME ZONE']
+  TIMESTAMP:    ['^(DATE|TIMESTAMP)']    # Oracle DATE carries a time part
+  BYTES:        ['^(BLOB|RAW|LONG RAW)']
+  XML:          ['^XMLTYPE']
+
+# SQL literal per source category, for the #AUTO_KEY boundary values ({value}; datetimes allow {value:%Y-%m-%d})
+literals:
+  INTEGER: '{value}'
+  NUMBER: '{value}'
+  STRING: "'{value}'"
+  TIMESTAMP: "TO_DATE('{value:%Y-%m-%d}', 'YYYY-MM-DD')"
+  TIMESTAMPTZ: "TO_DATE('{value:%Y-%m-%d}', 'YYYY-MM-DD')"
+
+# #CLEAN_KEY condition for each STRING key column ({col} = column or its transform rule)
+clean_key_condition: "COALESCE(LENGTH(TRANSLATE(UPPER({col}), '#._ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789', '#')), 0) = 0"

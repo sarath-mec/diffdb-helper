@@ -1,0 +1,23 @@
+{
+    "transpro_integ.ac_action_type": {"src_table": "TRANSPRO_ADMIN.AC_ACTION_TYPE"},
+    "transpro_integ.ac_request": {"src_table": "TRANSPRO_ADMIN.AC_REQUEST"},
+    "transpro_integ.ac_request_type": {"src_table": "TRANSPRO_ADMIN.AC_REQUEST_TYPE"},
+    "transpro_integ.ac_session": {"src_table": "TRANSPRO_ADMIN.AC_SESSION"},
+    "transpro_integ.ac_transaction": {"src_table": "TRANSPRO_ADMIN.AC_TRANSACTION", "where_clause": "#AUTO_KEY-10"},
+    "transpro_integ.driver_hos_status": {"src_table": "TRANSPRO_ADMIN.DRIVER_HOS_STATUS"},
+    "transpro_integ.hos_status": {"src_table": "TRANSPRO_ADMIN.HOS_STATUS"},
+    "transpro_integ.shedlock": {"src_table": "TRANSPRO_ADMIN.SHEDLOCK"},
+    "transpro_integ.tp_case": {"src_table": "TRANSPRO_ADMIN.TP_CASE", "where_clause": "#AUTO_KEY-10"},
+    "transpro_integ.tp_component": {"src_table": "TRANSPRO_ADMIN.TP_COMPONENT"},
+    "transpro_integ.tp_delivery": {"src_table": "TRANSPRO_ADMIN.TP_DELIVERY", "where_clause": "#AUTO_KEY-10"},
+    "transpro_integ.tp_eta_message": {"src_table": "TRANSPRO_ADMIN.TP_ETA_MESSAGE", "where_clause": "#AUTO_KEY-10"},
+    "transpro_integ.tp_interface": {"src_table": "TRANSPRO_ADMIN.TP_INTERFACE"},
+    "transpro_integ.tp_interface_execution": {"src_table": "TRANSPRO_ADMIN.TP_INTERFACE_EXECUTION"},
+    "transpro_integ.tp_interface_status": {"src_table": "TRANSPRO_ADMIN.TP_INTERFACE_STATUS"},
+    "transpro_integ.tp_invoice": {"src_table": "TRANSPRO_ADMIN.TP_INVOICE", "where_clause": "#AUTO_KEY-10"},
+    "transpro_integ.tp_invoice_status": {"src_table": "TRANSPRO_ADMIN.TP_INVOICE_STATUS"},
+    "transpro_integ.tp_message_type": {"src_table": "TRANSPRO_ADMIN.TP_MESSAGE_TYPE"},
+    "transpro_integ.tp_parameter": {"src_table": "TRANSPRO_ADMIN.TP_PARAMETER", "keys_override": ["PARAMETER_NAME"], "COMMENT": "No PK"},
+    "transpro_integ.tp_route": {"src_table": "TRANSPRO_ADMIN.TP_ROUTE"},
+    "transpro_integ.tp_route_processing_status": {"src_table": "TRANSPRO_ADMIN.TP_ROUTE_PROCESSING_STATUS", "where_clause": "#AUTO_KEY-10"}
+}

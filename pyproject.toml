@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diffdb-helper"
+version = "0.6.0"
+description = "Data validation for database migrations, built on diffdb-core"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = [
+    "diffdb-core[postgresql,oracle]>=0.2.1",
+    "pandas>=2.0.0",
+    "psycopg2-binary>=2.9.0",  # logging DB (helper/reporting/run_log.py)
+    "pyyaml>=6.0",
+    "tabulate>=0.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ipykernel>=6.0.0",
+    "pytest>=8.0.0",
+    "ruff>=0.5.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["helper*"]
+
+[tool.setuptools.package-data]
+helper = ["config/dialects/*.yaml", "config/migrations/*.yaml"]
+
+[tool.uv]
+# Plain-path editable install so Pylance/pyright can resolve helper.
+config-settings = { editable_mode = "compat" }
+
+[tool.ruff]
+target-version = "py312"
+src = ["."]
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+ignore = [
+    "BLE001",  # Catching Exception is necessary for multi-database drivers and worker threadpools
+    "UP046",   # Generic subclass instead of type parameters (preserves Python <3.12 compatibility)
+]

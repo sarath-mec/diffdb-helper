@@ -1,0 +1,94 @@
+# PostgreSQL profile for the helper wrapper (catalog queries, type vocabulary, SQL snippets).
+# The file name is the connection `driver` (connections.py), lower case. See helper/config/README.md.
+name: POSTGRESQL
+
+# Case used for `keys_override` columns and the {schema} placeholder of `queries.schema_objects`
+identifier_case: lower
+
+queries:
+  # {table} = "schema.table" as written in the config. Must return COLUMN_NAME, NULLABLE (0/1), DATA_TYPE.
+  columns: |
+    SELECT column_name, CASE WHEN is_nullable = 'NO' THEN 0 ELSE 1 END AS nullable,
+        CASE data_type
+            WHEN 'character varying' THEN 'varchar'
+            WHEN 'timestamp with time zone' THEN 'timestamptz'
+            WHEN 'timestamp without time zone' THEN 'timestamp'
+            ELSE data_type
+        END ||
+        CASE
+            WHEN data_type IN ('character varying', 'text') THEN
+                CASE
+                    WHEN character_maximum_length IS NOT NULL THEN '(' || character_maximum_length || ')'
+                    ELSE ''
+                END
+            WHEN data_type IN ('numeric', 'decimal') THEN
+                CASE
+                    WHEN numeric_precision IS NOT NULL AND numeric_scale IS NOT NULL THEN '(' || numeric_precision || ',' || numeric_scale || ')'
+                    WHEN numeric_precision IS NOT NULL THEN '(' || numeric_precision || ')'
+                    ELSE ''
+                END
+            WHEN data_type = 'timestamp with time zone' THEN
+                CASE
+                    WHEN datetime_precision = 6 THEN ''
+                    ELSE '(' || datetime_precision || ')'
+                END
+            WHEN data_type = 'timestamp without time zone' THEN
+                CASE
+                    WHEN datetime_precision = 6 THEN ''
+                    ELSE '(' || datetime_precision || ')'
+                END
+            ELSE ''
+        END AS data_type
+    FROM information_schema.columns
+    WHERE table_schema || '.' || table_name = '{table}'
+    ORDER BY ordinal_position
+  # Primary key columns in key order (first column of each row)
+  primary_key: |
+    SELECT a.attname AS column_name
+    FROM pg_constraint AS con
+        JOIN pg_class AS c ON c.oid = con.conrelid
+        JOIN pg_namespace AS ns ON ns.oid = c.relnamespace
+        CROSS JOIN LATERAL unnest(con.conkey) WITH ORDINALITY AS u(attnum, ordinal_position)
+        JOIN pg_attribute AS a ON a.attrelid = con.conrelid AND a.attnum = u.attnum
+    WHERE con.contype = 'p'
+    AND ns.nspname || '.' || c.relname = '{table}'
+    ORDER BY u.ordinal_position
+  # Tables and views of a schema ({schema} is cased by identifier_case), used by the batch notebook
+  schema_objects: |
+    SELECT table_name FROM information_schema.tables
+    WHERE table_schema = '{schema}'
+    AND table_name NOT IN ('databasechangeloglock', 'databasechangelog')
+  # #AUTO_KEY-N: first key of the last 1/N of the table ({key_columns}, {key_columns_desc}, {offset})
+  auto_key_boundary: |
+    SELECT {key_columns}
+    FROM {table}
+    ORDER BY {key_columns_desc}
+    OFFSET {offset}
+    LIMIT 1
+
+# Normalized category -> regexes matched at the start of the catalog type (upper case); used by the migration
+# rules. Categories are checked in the order listed here and the first matching regex wins, so a narrower
+# category comes before a broader one (TEXT before STRING, INTEGER before NUMBER, TIMESTAMPTZ before TIMESTAMP).
+# An unmatched type keeps its catalog name as category.
+# Categories: STRING, TEXT, INTEGER, NUMBER, TIMESTAMP, TIMESTAMPTZ, DATE, BOOLEAN, BYTES, XML
+type_categories:
+  TEXT:         ['^VARCHAR\(4000\)', '^TEXT']
+  STRING:       ['^(CHARACTER VARYING|VARCHAR|CHARACTER|BPCHAR|NAME)']
+  INTEGER:      ['^(SMALLINT|INTEGER|BIGINT|SERIAL|BIGSERIAL|INT\d*)']
+  NUMBER:       ['^(NUMERIC|DECIMAL|REAL|DOUBLE PRECISION|MONEY)']
+  TIMESTAMPTZ:  ['^(TIMESTAMPTZ|TIMESTAMP.*WITH TIME ZONE)']
+  TIMESTAMP:    ['^TIMESTAMP']
+  DATE:         ['^DATE']
+  BYTES:        ['^BYTEA']
+  XML:          ['^XML']
+
+# SQL literal per source category, for the #AUTO_KEY boundary values ({value}; datetimes allow {value:%Y-%m-%d})
+literals:
+  INTEGER: '{value}'
+  NUMBER: '{value}'
+  STRING: "'{value}'"
+  TIMESTAMP: "TO_DATE('{value:%Y-%m-%d}', 'YYYY-MM-DD')"
+  TIMESTAMPTZ: "TO_DATE('{value:%Y-%m-%d}', 'YYYY-MM-DD')"
+
+# #CLEAN_KEY condition for each STRING key column ({col} = column or its transform rule)
+clean_key_condition: "COALESCE(LENGTH(TRANSLATE(UPPER({col}), '#._ABCDEFGHIJKLMNOPQRSTUVWXYZ-0123456789', '#')), 0) = 0"

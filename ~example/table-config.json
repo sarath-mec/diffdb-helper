@@ -1,0 +1,19 @@
+{
+    "#IGNORED_TABLES": {"SALES.TMP_IMPORT_STAGING": "[IGNORE] Staging table, not migrated"},
+    "sales.customer": {"src_table": "SALES.CUSTOMER"},
+    "sales.customer_note": {"src_table": "SALES.CUSTOMER_NOTE", "transform_rules": {"NOTE_TXT": "LENGTH(NOTE_TXT)"}},
+    "sales.order_header": {"src_table": "SALES.ORDER_HEADER", "where_clause": "#AUTO_KEY-10"},
+    "sales.order_line": {
+        "src_table": "SALES.ORDER_LINE",
+        "keys_override": ["ORDER_ID", "LINE_NO"],
+        "bisection_cols": ["ORDER_ID"],
+        "ignored_cols": ["LAST_SYNC_TS"],
+        "renamed_cols": {"QTY": "quantity"},
+        "error_limit": 500
+    },
+    "sales.product": {
+        "src_table": "SALES.PRODUCT",
+        "where_clause": {"src": "ACTIVE_FLAG = 'Y'", "tgt": "active_flag"},
+        "mismatch_cols": ["LEGACY_CODE"]
+    }
+}

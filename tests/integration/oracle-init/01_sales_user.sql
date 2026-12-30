@@ -1,0 +1,7 @@
+-- Runs once, as SYSDBA, when the container's database is first created.
+ALTER SESSION SET CONTAINER = FREEPDB1;
+
+CREATE USER sales IDENTIFIED BY "Sales_pw1" QUOTA UNLIMITED ON users;
+GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW TO sales;
+-- The helper's catalog queries read DBA_TAB_COLUMNS / DBA_CONSTRAINTS / DBA_TABLES
+GRANT SELECT ANY DICTIONARY TO sales;

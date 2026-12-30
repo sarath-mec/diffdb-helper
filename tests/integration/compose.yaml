@@ -1,0 +1,42 @@
+# Throwaway Oracle + PostgreSQL databases for the live tests (tests/integration/). Test-only passwords.
+#
+#   docker compose -f tests/integration/compose.yaml up -d --wait   # first Oracle start takes a minute or two
+#   uv run pytest tests/integration -v
+#   docker compose -f tests/integration/compose.yaml down           # no volumes: data is gone after down
+#
+# Host ports are 51521 / 55432, so they don't clash with a local Oracle or PostgreSQL on the default ports.
+# The test workspace (tests/integration/workspace/connections.py) points at them.
+name: diffdb-helper-it
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest        # Oracle Database 23ai Free (service FREEPDB1)
+    environment:
+      ORACLE_PASSWORD: Oracle_pw1           # SYS / SYSTEM
+    ports:
+      - "127.0.0.1:51521:1521"
+    volumes:
+      - ./oracle-init:/container-entrypoint-initdb.d:ro   # creates the SALES test user
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Postgres_pw1
+      POSTGRES_DB: sales                     # the target database
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro    # creates the data_validation logging DB
+      - ../../~ddls:/ddls:ro                               # its run-log DDLs (the same files as production)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d data_validation"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
