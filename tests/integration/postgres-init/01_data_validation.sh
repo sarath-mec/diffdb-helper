@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs once, when the container's database is first created: the logging DB (LOG_DB) with the run-log
+# Runs once, when the container's database is first created: the logging DB ("LOG_DB" in connections.py) with the run-log
 # tables and views from ~ddls/, which run as role wms_admin.
 set -euo pipefail
 

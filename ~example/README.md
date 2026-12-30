@@ -26,7 +26,7 @@ A connection name may end in a timezone offset when the source stores local time
 hours added to the source's time to get UTC, e.g. `ORCL-SALESP(+4 hours)` for a source on UTC-4 or `ORCL-SALESP(-2 hours)`
 for one on UTC+2 (`hour` or `hours`, up to two digits).
 
-Run results are written to the `PSQL-data_validation` connection (create its tables with [`~ddls/`](../~ddls/)).
+Run results are written to the reserved `LOG_DB` connection, in its `schema` (default `report`; create its tables with [`~ddls/`](../~ddls/)).
 
 ## Tables
 

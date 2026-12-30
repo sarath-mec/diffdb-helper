@@ -2,8 +2,8 @@
 
 from tabulate import tabulate
 
-from helper.config.settings import LOG_SCHEMA
 from helper.reporting.console import log
+from helper.workspace import log_schema
 
 
 #===========================================================================================================
@@ -106,8 +106,9 @@ def build_status_dict(summary, stats, status_counts, params, batched_diff_flag):
 #-----------------------------------------------------------------------------------------------------------
 # Show Final Summary Output
 def show_final_summary(run_id, src_conn, tgt_conn, src_table, tgt_table, status):
-    log(f"SELECT * FROM {LOG_SCHEMA}.run_summary WHERE run_id = {run_id};")
-    log(f"SELECT * FROM {LOG_SCHEMA}.column_diffs WHERE run_id = {run_id};",True)
+    schema = log_schema()
+    log(f"SELECT * FROM {schema}.run_summary WHERE run_id = {run_id};")
+    log(f"SELECT * FROM {schema}.column_diffs WHERE run_id = {run_id};",True)
     log(f"{src_table} : {tgt_table} | {status['status']} | {status['comments']}")
     status_counts = status["counts"]
     counts = {

@@ -18,8 +18,7 @@ in `product_configs/`.
 
 | Setting | Default | Meaning |
 | :--- | :--- | :--- |
-| `LOG_DB` | `PSQL-data_validation` (env `DIFFDB_LOG_DB`) | connection name (in `connections.py`) of the logging PostgreSQL DB |
-| `LOG_SCHEMA` | `report` (env `DIFFDB_LOG_SCHEMA`) | schema holding `table_run_log`, `table_thread_log` and the views (`~ddls/`) |
+| `DEFAULT_LOG_SCHEMA` | `report` | schema holding `table_run_log`, `table_thread_log` and the views (`~ddls/`) when the `"LOG_DB"` entry of `connections.py` has no `"schema"` |
 | `DEFAULT_ERROR_LIMIT` | `1000` | stop after this many differing keys (`-1`: no limit); JSON `error_limit` overrides |
 | `DEFAULT_BISECTION_FACTOR` | `32` | segments per bisection step; JSON `bisection_factor` overrides |
 | `DEFAULT_THREAD_COUNT` | `1` | worker threads per DB connection; JSON `thread_count` overrides |

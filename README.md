@@ -39,7 +39,7 @@ Normal runs only touch the workspace.
 | Add or fix a database connection, incl. its password | `connections.py` (copy [`~example/connections.py`](~example/connections.py); gitignored) | everyone |
 | Add a product or table, keys, filters, per-table `transform_rules` | `product_configs/*.json` (start from [`~example/table-config.json`](~example/table-config.json)) | everyone |
 | Run a product or debug one table | `diffdb-complete.ipynb` / `diffdb-debug.ipynb` (copy from [`~example/`](~example/)) | everyone |
-| Log to another database / schema | env `DIFFDB_LOG_DB` / `DIFFDB_LOG_SCHEMA` | everyone |
+| Log to another database / schema | the `"LOG_DB"` entry (and its `"schema"`) in `connections.py` | everyone |
 | Change defaults and thresholds (error limit, bisection threshold, …) | [`helper/config/settings.py`](helper/config/settings.py) | advanced |
 | Change automatic Oracle → PostgreSQL rules or catalog queries | [`helper/config/`](helper/config/README.md) YAML profiles | advanced |
 | Support a new database pair | [`helper/config/`](helper/config/README.md) YAML profiles (+ a dialect in [`diffdb-core`](https://github.com/sarath-mec/diffdb-core) if the DB is new) | advanced |
@@ -136,7 +136,7 @@ compare/
 ├── diffdb-complete.ipynb          # YOUR notebooks, copied from ~example/ (run them from the root)
 ├── helper/                        # Automation wrapper around diffdb (Oracle -> PostgreSQL today)
 │   ├── config/                    # ADVANCED: settings and comparison rules (see helper/config/README.md)
-│   │   ├── settings.py            # Logging DB (LOG_DB, LOG_SCHEMA), per-table defaults, thresholds
+│   │   ├── settings.py            # Default log schema, per-table defaults, thresholds
 │   │   ├── dialects/              # One YAML per DB type: catalog queries, type categories, literals
 │   │   ├── migrations/            # One YAML per source-to-target pair: automatic transform rules
 │   │   └── profiles.py            # Loads and validates the YAML profiles
@@ -247,7 +247,7 @@ Connections are configured in the workspace's `connections.py` (see [`~example/R
 - **First-time setup**: `cp ~example/connections.py .` and fill in your databases. The root `connections.py` is gitignored, since it holds the passwords.
 - **Registry**: `CONN_CONFIG` maps each connection name to its `driver` plus that driver's connection settings, passed as-is to the driver's connect function.
 - **Another folder**: set `DIFFDB_WORKSPACE` to read `connections.py` from somewhere other than the repository root.
-- **Logging DB**: `LOG_DB` / `LOG_SCHEMA` in [`helper/config/settings.py`](helper/config/settings.py) (advanced); override with env `DIFFDB_LOG_DB` / `DIFFDB_LOG_SCHEMA`.
+- **Logging DB**: the reserved `"LOG_DB"` entry, a PostgreSQL connection with an optional `"schema"` key (default `report`, from `DEFAULT_LOG_SCHEMA` in [`helper/config/settings.py`](helper/config/settings.py)).
 
 ### PostgreSQL Connection
 - `driver: postgresql` entries are `psycopg2` connection settings: `host`, `port`, `database`, `user`, `password` (not `pass`, which psycopg2 rejects).
@@ -310,7 +310,7 @@ The top-level JSON key is the target table identifier:
 - Used to isolate single-table comparisons, inspect the generated queries and checksums, debug checksum mismatches, and test custom `transform_rules`.
 
 ### 3. Centralized Validation Reporting (logging database)
-Validation runs are recorded in a PostgreSQL logging database: the connection named by `LOG_DB` (default `PSQL-data_validation`), schema `LOG_SCHEMA` (default `report`). Create the tables and views once with [`~ddls/tgt_run_ddls.sql`](~ddls/tgt_run_ddls.sql) and [`~ddls/tgt_view_ddls.sql`](~ddls/tgt_view_ddls.sql) (they use the `report` schema; edit them if you choose another).
+Validation runs are recorded in a PostgreSQL logging database: the `"LOG_DB"` entry of `connections.py`, schema `"schema"` of that entry (default `report`). Create the tables and views once with [`~ddls/tgt_run_ddls.sql`](~ddls/tgt_run_ddls.sql) and [`~ddls/tgt_view_ddls.sql`](~ddls/tgt_view_ddls.sql) (they use the `report` schema; edit them if you choose another).
 
 - **`report.table_run_log`**: Run summary per `run_id`, recording table names, elapsed runtimes, row counts, total discrepancies, and validation status (`[SUCCESS]`, `[ERROR]` when differences were found, `[CRITICAL]` when `error_limit` was reached, `[WARNING]` for scanned-row slips; `[EXCEPTION]` in the batch summary when a run failed).
 - **`report.table_thread_log`**: Detailed audit trail recording every SQL query fired during bisection, execution durations, thread IDs, and segment checksums.

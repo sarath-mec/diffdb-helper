@@ -19,7 +19,7 @@ docker compose -f tests/integration/compose.yaml down           # no volumes: al
 | `compose.yaml` | `gvenzl/oracle-free:latest` (service `FREEPDB1`, host port `51521`) and `postgres:latest` (host port `55432`) |
 | `oracle-init/01_sales_user.sql` | Creates the `SALES` user, with `SELECT ANY DICTIONARY` for the catalog queries (`DBA_TAB_COLUMNS`, …) |
 | `postgres-init/01_data_validation.sh` | Creates the `data_validation` logging DB and runs `~ddls/tgt_run_ddls.sql` and `tgt_view_ddls.sql` (as role `wms_admin`) |
-| `workspace/connections.py` | The test workspace (`DIFFDB_WORKSPACE`): `ORCL-IT` (source), `PSQL-IT` (target, DB `sales`), `PSQL-data_validation` (`LOG_DB`). Test-only passwords |
+| `workspace/connections.py` | The test workspace (`DIFFDB_WORKSPACE`): `ORCL-IT` (source), `PSQL-IT` (target, DB `sales`), `LOG_DB` (the logging DB `data_validation`). Test-only passwords |
 | `conftest.py` | Creates the tables and inserts the rows with the raw drivers, has the `diff_mode` fixture and `run_compare()` (one table through `TableCompare`) |
 | `test_oracle_to_postgresql.py` | The test cases below |
 

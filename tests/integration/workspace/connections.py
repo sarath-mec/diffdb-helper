@@ -15,8 +15,8 @@ CONN_CONFIG = {
         "user": "postgres",
         "password": "Postgres_pw1",
     },
-    # LOG_DB default name (helper/config/settings.py): run logs go to the compose PostgreSQL
-    "PSQL-data_validation": {
+    # Reserved name: run logs go to the compose PostgreSQL ("schema" defaults to "report")
+    "LOG_DB": {
         "driver": "postgresql",
         "host": "127.0.0.1",
         "port": 55432,

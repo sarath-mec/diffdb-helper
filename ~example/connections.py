@@ -19,13 +19,14 @@ CONN_CONFIG = {
         "user": "<user>",
         "password": "<password>",
     },
-    # Run results are logged here (LOG_DB in helper/config/settings.py)
-    "PSQL-data_validation": {
+    # Reserved name: run results are logged here. "schema" (optional, default "report") holds the ~ddls/ tables
+    "LOG_DB": {
         "driver": "postgresql",
         "host": "<host>",
         "port": "<port>",
         "database": "data_validation",
         "user": "<user>",
         "password": "<password>",
+        "schema": "report",
     },
 }

@@ -1,5 +1,5 @@
 """Run identity (run id, username, timestamp) and the DBLogger writing run results and diffdb query logs
-to the logging PostgreSQL DB (LOG_DB / LOG_SCHEMA)."""
+to the logging PostgreSQL DB (the "LOG_DB" entry of connections.py)."""
 
 import getpass
 import json
@@ -9,10 +9,9 @@ from inspect import cleandoc
 
 import psycopg2
 
-from helper.config.settings import LOG_DB, LOG_SCHEMA
 from helper.reporting.console import log
 from helper.reporting.results import show_final_summary
-from helper.workspace import conn_config
+from helper.workspace import log_db_connect_kwargs, log_schema
 
 
 #===========================================================================================================
@@ -31,10 +30,10 @@ def get_timestamp():
 
 
 #===========================================================================================================
-# DBLogger methods to store run information and log data to the logging DB (LOG_DB)
+# DBLogger methods to store run information and log data to the logging DB ("LOG_DB" in connections.py)
 #-----------------------------------------------------------------------------------------------------------
 class DBLogger:
-    # Init with the logging DB (LOG_DB / LOG_SCHEMA) for output
+    # Init with the logging DB ("LOG_DB" in connections.py) for output
     def __init__(self):
         self.reset()
 
@@ -45,18 +44,11 @@ class DBLogger:
 
     def _get_conn(self):
         """A new connection to the logging DB; use it with closing() (psycopg2's `with conn` only ends the transaction)."""
-        log_conn = conn_config()[LOG_DB]
-        return psycopg2.connect(
-            dbname=log_conn["database"],
-            user=log_conn["user"],
-            password=log_conn.get("password"),
-            host=log_conn["host"],
-            port=log_conn["port"]
-        )
+        return psycopg2.connect(**log_db_connect_kwargs())
 
     def _insert(self, table, columns, rows):
-        """Insert rows (tuples in `columns` order) into LOG_SCHEMA.table and commit."""
-        insert_sql = f"INSERT INTO {LOG_SCHEMA}.{table} ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))})"
+        """Insert rows (tuples in `columns` order) into <log schema>.table and commit."""
+        insert_sql = f"INSERT INTO {log_schema()}.{table} ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))})"
         with closing(self._get_conn()) as conn, conn, conn.cursor() as cur:
             cur.executemany(insert_sql, rows)
 
@@ -72,7 +64,7 @@ class DBLogger:
                 src_table, tgt_table,
                 (config -> 'params' ->> 'where_clause')::VARCHAR AS where_clause,
                 run_id, status, duration
-            FROM {LOG_SCHEMA}.table_run_log
+            FROM {log_schema()}.table_run_log
             WHERE src_conn = %s
             AND tgt_conn = %s
             AND run_time >= NOW() - %s::INTERVAL
@@ -124,7 +116,7 @@ class DBLogger:
             ))
         columns = ["username", "run_id", "method", "database", "table_name", "min_key", "max_key", "row_count", "checksum", "query", "duration"]
         self._insert("table_thread_log", columns, rows)
-        log(f"SELECT * FROM {LOG_SCHEMA}.table_thread_log WHERE run_id = {run_info['run_id']}; | {len(thread_logs)} Rows", True)
+        log(f"SELECT * FROM {log_schema()}.table_thread_log WHERE run_id = {run_info['run_id']}; | {len(thread_logs)} Rows", True)
         return batched_diff_flag
 
     @staticmethod

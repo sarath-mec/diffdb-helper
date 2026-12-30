@@ -1,5 +1,5 @@
 -- Handy queries on the logging database. The DDLs create the views in the `report` schema; change it here if
--- you set LOG_SCHEMA / DIFFDB_LOG_SCHEMA to something else.
+-- you set another "schema" on the "LOG_DB" entry of connections.py.
 
 -- Runs that did not fully match
 SELECT * FROM report.run_summary

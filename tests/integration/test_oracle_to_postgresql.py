@@ -366,9 +366,8 @@ def test_run_log_written(dbs, orders):
     tc = run_compare("it_orders", **orders)
     import psycopg2 as pg
 
-    from helper.workspace import conn_config
-    cfg = {k: v for k, v in conn_config()["PSQL-data_validation"].items() if k != "driver"}
-    with pg.connect(**cfg) as conn, conn.cursor() as cur:
+    from helper.workspace import log_db_connect_kwargs
+    with pg.connect(**log_db_connect_kwargs()) as conn, conn.cursor() as cur:
         cur.execute("SELECT status->>'status', jsonb_array_length(result) FROM report.table_run_log WHERE run_id = %s",
                     (tc.run_info["run_id"],))
         status, results = cur.fetchone()

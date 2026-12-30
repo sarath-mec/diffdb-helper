@@ -4,13 +4,11 @@ Values here apply to every table; a product JSON config overrides the per-table 
 (`error_limit`, `bisection_factor`, `thread_count`) for its own tables.
 """
 
-import os
-
 # ----------------------------------------------------------------------------------------------------------
 # Logging database (run results, query logs, recent-run skip check). DDLs in ~ddls/.
+# The connection is the "LOG_DB" entry of the workspace's connections.py; its optional "schema" key overrides this.
 # ----------------------------------------------------------------------------------------------------------
-LOG_DB = os.environ.get("DIFFDB_LOG_DB", "PSQL-data_validation")  # connection name in connections.py
-LOG_SCHEMA = os.environ.get("DIFFDB_LOG_SCHEMA", "report")
+DEFAULT_LOG_SCHEMA = "report"
 
 # ----------------------------------------------------------------------------------------------------------
 # Per-table defaults (overridable in the product JSON config)
